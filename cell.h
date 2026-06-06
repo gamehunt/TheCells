@@ -1,6 +1,7 @@
 #ifndef CELL_H
 #define CELL_H
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPainter>
 #include <QVector2D>

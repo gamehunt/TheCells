@@ -58,8 +58,8 @@ private:
     QVector<Cell*> cells;
     QVector<QVector<QVector<Cell*>>> grid;
 
-
     QTimer stepTimer;
+
     int frameRate;
     int frameCounter;
     float friction, force, repel, wallRepel;

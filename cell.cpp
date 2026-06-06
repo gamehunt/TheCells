@@ -5,6 +5,7 @@ Cell::Cell(QPointF pos, QObject *parent)
     : QObject{parent}
 {
     position = pos;
+    impulse = QVector2D();
 }
 
 Cell::~Cell()

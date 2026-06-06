@@ -113,11 +113,11 @@ void DefaultCell::affect(Grid* grid, Cell* other)
 
     if (dist < minRadius) {
         assert((grid->getRepelMultiplier() * (dist / minRadius - 1)) < 0);
-        dCell->addImpulse(dir * (grid->getRepelMultiplier() * (dist / minRadius - 1)));
+        dCell->addImpulse(-dir * (grid->getRepelMultiplier() * (dist / minRadius - 1)));
     } else if (dist < maxRadius) {
         float mid   = (maxRadius - minRadius) / 2;
         float slope = interactionMultiplier / (mid - minRadius);
-        dCell->addImpulse(dir * (-(slope * fabs(dist - mid)) + interactionMultiplier) * grid->getForceMultiplier());
+        dCell->addImpulse(-dir * (-(slope * fabs(dist - mid)) + interactionMultiplier) * grid->getForceMultiplier());
     }
 }
 
