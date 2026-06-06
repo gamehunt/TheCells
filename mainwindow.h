@@ -18,10 +18,9 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
-    void fillGrid();
-
 private slots:
     void toggleSimulation();
+    void fillGrid();
 
 private:
     Ui::MainWindow *ui;

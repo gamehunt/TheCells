@@ -14,6 +14,9 @@ public:
     void  setGrid(Grid* grid);
     Grid* getGrid();
 
+public slots:
+    void setBaseCellSize(int size);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void paintCells(QPainter& painter, const QRect& rect);
@@ -35,6 +38,7 @@ private:
     QPoint moveStartPoint;
     QPoint offset;
     float  scale;
+    int cellSize;
 
     Grid* grid;
 };

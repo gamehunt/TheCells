@@ -9,10 +9,6 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
-    DefaultCell::setRuleMatrix({{-5, 5, -5.5},
-                                {5, -5, 5.5},
-                                {05.5, 5, 0}});
-
     grid = new Grid();
     ui->viewportWidget->setGrid(grid);
 
@@ -20,6 +16,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     QObject::connect(ui->runButton, &QPushButton::clicked, this, &MainWindow::toggleSimulation);
     QObject::connect(ui->refreshRateSpinBox, &QSpinBox::valueChanged, grid, &Grid::setUpdateRate);
+    QObject::connect(ui->frictionSpinBox, &QDoubleSpinBox::valueChanged, grid, &Grid::setFriction);
+    QObject::connect(ui->forceSpinBox, &QDoubleSpinBox::valueChanged, grid, &Grid::setForceMultiplier);
+    QObject::connect(ui->repelSpinBox, &QDoubleSpinBox::valueChanged, grid, &Grid::setRepelMultiplier);
+    QObject::connect(ui->cellSizeSpinBox, &QSpinBox::valueChanged, ui->viewportWidget, &ViewportWidget::setBaseCellSize);
+    QObject::connect(ui->generateButton, &QPushButton::clicked, this, &MainWindow::fillGrid);
 }
 
 MainWindow::~MainWindow()
@@ -29,8 +30,13 @@ MainWindow::~MainWindow()
 
 void MainWindow::fillGrid()
 {
-    for(int i = 0; i < 1000; i++) {
-        grid->addCell(new DefaultCell(rand() % 3, QPointF(rand() % grid->getSize().width(), rand() % grid->getSize().height())));
+    grid->clearCells();
+    int colAmount = ui->colorAmountSpinBox->value();
+    grid->setSize(QSize(ui->widthSpinBox->value(), ui->heightSpinBox->value()));
+    DefaultCell::getProperties().randomize(colAmount);
+    for(int i = 0; i < ui->particleAmountSpinBox->value(); i++) {
+        DefaultCell* cell = new DefaultCell(rand() % colAmount, QPointF(rand() % grid->getSize().width(), rand() % grid->getSize().height()));
+        grid->addCell(cell);
     }
     grid->markUpdated();
 }

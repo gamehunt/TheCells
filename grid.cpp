@@ -3,19 +3,29 @@
 #include <QPoint>
 #include <qdebug.h>
 
+#define MAX_INTERACTION_RADIUS 150
+
 Grid::Grid(QSize s, QObject *parent)
     : QObject{parent}
 {
+    cellSize = 150;
     setSize(s);
-    setMaxInteractionRadius(100);
     frameCounter = 0;
     frameRate = 60;
+    friction = 0.3;
+    force = 1.0;
+    repel = 1.0;
     QObject::connect(&stepTimer, &QTimer::timeout, this, &Grid::step);
 }
 
 void Grid::setSize(QSize s)
 {
     size = s;
+    gridSize = size / cellSize + QSize(1, 1);
+    grid.resize(gridSize.width());
+    for(int i = 0; i < gridSize.width(); i++) {
+        grid[i].resize(gridSize.height());
+    }
 }
 
 QSize Grid::getSize() const
@@ -46,11 +56,8 @@ void Grid::stop()
 
 void Grid::step()
 {
-#pragma omp parallel
-{
     applyRules();
     doStep();
-}
 
     frameCounter++;
     if(frameCounter > frameRate) {
@@ -62,33 +69,39 @@ void Grid::step()
 
 void Grid::applyRules()
 {
-    QVector<QVector<QVector<Cell*>>> grid;
-    grid.resize(gridSize.width());
     for(int i = 0; i < gridSize.width(); i++) {
-        grid[i].resize(gridSize.height(), {});
+        for(int j = 0; j < gridSize.height(); j++) {
+            grid[i][j].clear();
+        }
     }
 
-#pragma omp for
     for(auto c: cells) {
         int cx = c->getPosition().x() / cellSize;
         int cy = c->getPosition().y() / cellSize;
+        assert(cx < gridSize.width() && cy < gridSize.height());
         grid[cx][cy].push_back(c);
     }
 
-#pragma omp for
+    int nxo[] = {-1, 0, 1};
+    int nyo[] = {-1, 0, 1};
     for(auto c: cells) {
         int cx = c->getPosition().x() / cellSize;
         int cy = c->getPosition().y() / cellSize;
 
-        for(auto neibourgh : grid[cx][cy]) {
-            if(neibourgh == c) {
-                continue;
-            }
-
-            float dist = QVector2D(c->getPosition())
-                             .distanceToPoint(QVector2D(neibourgh->getPosition()));
-            if (dist > c->getMinInteractionRadius() && dist < c->getMaxInteractionRadius()) {
-                c->affect(neibourgh);
+        for(int onx: nxo) {
+            for(int ony: nyo) {
+                int nx = cx + onx;
+                int ny = cy + ony;
+                if (nx < 0 || nx >= gridSize.width() ||
+                    ny < 0 || ny >= gridSize.height()) {
+                    continue;
+                }
+                for(auto neibourgh : grid[nx][ny]) {
+                    if(neibourgh == c) {
+                        continue;
+                    }
+                    c->affect(this, neibourgh);
+                }
             }
         }
     }
@@ -96,39 +109,80 @@ void Grid::applyRules()
 
 void Grid::doStep()
 {
-#pragma omp for
+//#pragma omp parallel for
     for(auto c: cells) {
-        auto newPos = correctPosition(c->getPosition() + c->getImpulse().toPointF());
-        c->setPosition(newPos);
-        c->setImpulse(c->getImpulse() * 0.7);
+        tryMove(c);
     }
 }
 
-QPointF Grid::correctPosition(QPointF pos)
+void Grid::tryMove(Cell *cell)
 {
-    if(pos.x() < 0) {
-        pos.setX(0);
-    } else if(pos.x() > size.width()) {
-        pos.setX(size.width() - 1);
+    QVector2D vel = cell->getImpulse() * (1 - friction);
+    QPointF   pos = cell->getPosition() + vel.toPointF();
+
+    if(pos.x() < 0 || pos.x() >= size.width()) {
+        pos.rx() -= vel.toPointF().x();
+        vel.setX(vel.x() * -wallRepel);
     }
 
-    if(pos.y() < 0) {
-        pos.setY(0);
-    } else if(pos.y() > size.height()) {
-        pos.setY(size.height() - 1);
+    if(pos.y() < 0 || pos.y() >= size.height()) {
+        pos.ry() -= vel.toPointF().y();
+        vel.setY(vel.y() * -wallRepel);
     }
 
-    return pos;
+    cell->setPosition(pos);
+    cell->setImpulse(vel);
 }
 
-float Grid::getMaxInteractionRadius() const
+void Grid::setFriction(float newFriction)
 {
-    return maxInteractionRadius;
+    friction = newFriction;
+}
+
+void Grid::setForceMultiplier(float f)
+{
+    force = f;
+}
+
+void Grid::setRepelMultiplier(float r)
+{
+    repel = r;
+}
+
+void Grid::setWallRepel(float wr) {
+    wallRepel = wr;
+}
+
+float Grid::getForceMultiplier() const
+{
+    return force;
+}
+
+float Grid::getRepelMultiplier() const
+{
+    return repel;
+}
+
+float Grid::getWallRepel() const {
+    return wallRepel;
 }
 
 QVector<Cell*> Grid::getCells() const
 {
     return cells;
+}
+
+void Grid::clearCells()
+{
+    for(auto c: cells) {
+        delete c;
+    }
+    cells.clear();
+}
+
+float Grid::getFriction() const
+{
+    return friction;
 }
 
 void Grid::markUpdated()
@@ -155,13 +209,4 @@ void Grid::addCell(Cell* c)
 {
     c->setParent(this);
     cells.push_back(c);
-}
-
-#define MAX(a, b) ((a > b) ? (a) : (b))
-void Grid::setMaxInteractionRadius(float v)
-{
-    maxInteractionRadius = v;
-    cellSize = (int) std::ceil(maxInteractionRadius);
-    gridSize = size / cellSize;
-    gridSize += QSize(1, 1);
 }

@@ -1,11 +1,15 @@
 #include "cell.h"
+#include <qdebug.h>
 
 Cell::Cell(QPointF pos, QObject *parent)
     : QObject{parent}
 {
     position = pos;
-    minInteractionRadius = 1;
-    maxInteractionRadius = 100;
+}
+
+Cell::~Cell()
+{
+
 }
 
 QVector2D Cell::getImpulse() const
@@ -31,24 +35,4 @@ QPointF Cell::getPosition() const
 void Cell::setPosition(const QPointF &newPosition)
 {
     position = newPosition;
-}
-
-float Cell::getMinInteractionRadius() const
-{
-    return minInteractionRadius;
-}
-
-void Cell::setMinInteractionRadius(float newMinInteractionRadius)
-{
-    minInteractionRadius = newMinInteractionRadius;
-}
-
-float Cell::getMaxInteractionRadius() const
-{
-    return maxInteractionRadius;
-}
-
-void Cell::setMaxInteractionRadius(float newMaxInteractionRadius)
-{
-    maxInteractionRadius = newMaxInteractionRadius;
 }

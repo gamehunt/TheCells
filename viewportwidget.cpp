@@ -3,8 +3,9 @@
 #include <QPaintEvent>
 #include <QPainter>
 
-#define MIN_ZOOM 0.5
+#define MIN_ZOOM 0.1
 #define MAX_ZOOM 4
+#define ZOOM_STEP 0.1
 
 ViewportWidget::ViewportWidget(QWidget *parent)
     : QWidget{parent}
@@ -12,6 +13,7 @@ ViewportWidget::ViewportWidget(QWidget *parent)
     offset = QPoint(0, 0);
     scale = 1;
     grid = nullptr;
+    cellSize = 8;
 }
 
 void ViewportWidget::setGrid(Grid *g)
@@ -26,6 +28,12 @@ Grid *ViewportWidget::getGrid()
     return grid;
 }
 
+void ViewportWidget::setBaseCellSize(int size)
+{
+    cellSize = size;
+    repaint();
+}
+
 void ViewportWidget::paintCells(QPainter& painter, const QRect& rect) {
     if(!grid) {
         return;
@@ -34,7 +42,7 @@ void ViewportWidget::paintCells(QPainter& painter, const QRect& rect) {
     for(auto cell : grid->getCells()) {
         QRect cellRect(offset.x() + cell->getPosition().x() * scale,
                        offset.y() + cell->getPosition().y() * scale,
-                       16 * scale, 16 * scale);
+                       cellSize * scale, cellSize * scale);
         cell->draw(painter, cellRect);
     }
 }
@@ -85,12 +93,12 @@ void ViewportWidget::wheelEvent(QWheelEvent* event) {
         int direction = numPixels.y() > 0;
         if(direction) {
             if(scale < MAX_ZOOM) {
-                scale *= 2;
+                scale += ZOOM_STEP;
                 emit scaleChanged(scale);
                 repaint();
             }
         } else if (scale > MIN_ZOOM) {
-            scale /= 2;
+            scale -= ZOOM_STEP;
             emit scaleChanged(scale);
             repaint();
         }
